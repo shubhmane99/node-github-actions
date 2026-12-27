@@ -29,6 +29,7 @@ jobs:
 
       # Step 3: Install Dependencies
       - name: Install Dependencies
+      # Install Dependencies
         run: npm ci
 
       # Step 4: Run Tests
@@ -44,24 +45,50 @@ jobs:
         run: |
           docker build -t myapp:${{ github.sha }} .
 
-      # Step 7: Configure AWS Credentials
+      # Step 7: Debug OIDC Token Claims
+      - name: Debug OIDC Claims
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+        run: |
+          RESPONSE=$(curl -sS \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com")
+
+          export TOKEN_RESPONSE="$RESPONSE"
+
+          python3 - <<'PY'
+          import os, json, base64
+
+          response = json.loads(os.environ["TOKEN_RESPONSE"])
+          token = response["value"]
+          payload = token.split(".")[1]
+          payload += "=" * (-len(payload) % 4)
+          claims = json.loads(base64.urlsafe_b64decode(payload))
+
+          print("Issuer:", claims.get("iss"))
+          print("Audience:", claims.get("aud"))
+          print("Subject:", claims.get("sub"))
+          PY
+
+      # Step 8: Configure AWS Credentials
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: eu-north-1
 
-      # Step 8: Login to AWS ECR
+      # Step 9: Login to AWS ECR
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
-      # Step 9: Tag Docker Image
+      # Step 10: Tag Docker Image
       - name: Tag Docker Image
         run: |
           docker tag myapp:${{ github.sha }} \
           674199615213.dkr.ecr.eu-north-1.amazonaws.com/node-ci-cd:${{ github.sha }}
 
-      # Step 10: Push Docker Image to ECR
+      # Step 11: Push Docker Image to ECR
       - name: Push Docker Image
         run: |
           docker push \
