@@ -1,0 +1,85 @@
+
+
+
+github actions to aws ecr Permission
+आता पुढचा टप्पा GitHub Actions ला AWS ECR मध्ये Docker image push करण्याची permission देणे.
+
+आपण AWS Access Key वापरण्याऐवजी OIDC + IAM Role वापरणार आहोत.
+Step 2: AWS मध्ये GitHub OIDC Provider configure करा
+1. Add GitHub as an Identity Provider
+1. AWS Console → Search IAM.
+2. Left menu → Identity providers.
+3. Click Add provider.
+4. Select OpenID Connect.
+5. Enter these values:
+
+https://token.actions.githubusercontent.com
+sts.amazonaws.com
+
+
+2. Next, create an IAM Role
+After adding the provider, we will create a role named GitHubActionsECRRole with:
+- Trusted entity: Web identity
+- Identity provider: GitHub
+- Audience: sts.amazonaws.com
+- Permission: AmazonEC2ContainerRegistryPowerUser
+
+role name = GitHubActionsECRRole
+
+
+Step 1: Role ARN copy करा
+1. AWS → IAM → Roles.
+2. GitHubActionsECRRole open करा.
+3. Summary मध्ये Role ARN दिसेल.
+4. तो copy करा.
+उदाहरण:
+arn:aws:iam::674199615213:role/GitHubActionsECRRole
+
+
+Step 2: GitHub Repository मध्ये Secret add करा
+तुमच्या GitHub repository मध्ये जा.
+1. Settings → Secrets and variables → Actions.
+2. New repository secret.
+3. खालील details भरा.
+
+
+to install-ecr-on ec2
+
+IAM → Roles → Create role:
+- Trusted entity: AWS service
+- Use case: EC2
+- Permission: AmazonEC2ContainerRegistryReadOnly
+- Role name: EC2-ECR-ReadOnly
+Create केल्यानंतर EC2 → Actions → Security → Modify IAM role → हा role attach करा.
+
+install docker
+install Docker on EC2
+        - sudo yum install docker
+        - sudo systemctl status docker
+        - sudo systemctl start docker
+        - sudo systemctl status docker
+        - docker --version
+        - docker images
+        - sudo usermod -aG docker ec2-user
+        - connect ec2 to ECR
+            - sudo yum install awscli -y
+            - aws configure
+            - AWS Access Key ID: xxxx
+            - AWS Secret Access Key: xxxx
+            - Default region name: ap-south-1
+            - Default output format: json
+
+login to ecr
+aws ecr get-login-password \
+--region eu-north-1 | \
+sudo docker login \
+--username AWS \
+--password-stdin 674199615213.dkr.ecr.eu-north-1.amazonaws.com
+
+sudo docker pull \
+674199615213.dkr.ecr.eu-north-1.amazonaws.com/node-ci-cd:YOUR_IMAGE_SHA
+
+
+add AmazonSSMManagedInstanceCore this policy to role for accessing ec2 from github
+also enable outbound rule at https -> 443 at security group
+then command - sudo systemctl restart amazon-ssm-agent
