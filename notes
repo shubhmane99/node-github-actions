@@ -88,3 +88,6 @@ sudo docker pull \
 add AmazonSSMManagedInstanceCore this policy to role for accessing ec2 from github
 also enable outbound rule at https -> 443 at security group
 then command - sudo systemctl restart amazon-ssm-agent
+
+
+arn:aws:ec2:ap-southeast-2:674199615213:instance/i-08950403ab0e3fef3
