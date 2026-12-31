@@ -7,6 +7,10 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
+    res.send("Welcome to CodeGuruCool health api! thanks");
+});
+
+app.get("/health", (req, res) => {
     res.send("Healthy");
 });
 
