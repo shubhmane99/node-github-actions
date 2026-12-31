@@ -1,4 +1,4 @@
-```yaml
+
 name: Node.js CI Pipeline
 
 on:
