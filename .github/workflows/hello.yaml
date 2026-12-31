@@ -161,4 +161,3 @@ jobs:
 
           echo "Deployment timed out. Check SSM command status."
           exit 1
-```
